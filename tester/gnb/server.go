@@ -728,6 +728,7 @@ func Start(opts *StartOpts) (*GnodeB, error) {
 			Mcc:    opts.MCC,
 			Mnc:    opts.MNC,
 			Sst:    opts.SST,
+			Sd:     opts.SD,
 			Tac:    opts.TAC,
 			Name:   opts.Name,
 			Slices: opts.Slices,
