@@ -6,6 +6,7 @@ package s1enb
 import (
 	"testing"
 
+	"github.com/ellanetworks/core/nas"
 	"github.com/ellanetworks/core/nas/eps"
 )
 
@@ -28,5 +29,32 @@ func TestServiceRequestCarriesTheCurrentKSI(t *testing.T) {
 
 	if sr.KSI != 3 {
 		t.Fatalf("KSI = %d, want the current eKSI 3", sr.KSI)
+	}
+}
+
+func TestDetachRequestIdentifiedByIMSICarriesTheCurrentKSI(t *testing.T) {
+	ue := securedTestUE(t)
+
+	wire, err := ue.buildDetachRequest()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	plain, err := unprotected(eps.Unprotect(wire, nas.MakeCount(0, 7), nas.DirectionUplink, ue.sc))
+	if err != nil {
+		t.Fatalf("unprotect: %v", err)
+	}
+
+	req, err := eps.ParseDetachRequestUE(plain)
+	if err != nil {
+		t.Fatalf("parse detach request: %v", err)
+	}
+
+	if req.EPSMobileIdentity.GUTI != nil {
+		t.Fatalf("identity = %+v, want the IMSI", req.EPSMobileIdentity)
+	}
+
+	if req.NASKeySetIdentifier.Value != 3 || req.NASKeySetIdentifier.Mapped {
+		t.Fatalf("KSI = %+v, want native 3", req.NASKeySetIdentifier)
 	}
 }

@@ -553,13 +553,12 @@ func (ue *UE) buildDetachRequestWith(switchOff bool) ([]byte, error) {
 	req := &eps.DetachRequestUE{
 		SwitchOff:           switchOff,
 		TypeOfDetach:        eps.DetachTypeEPS,
-		NASKeySetIdentifier: nas.KeySetIdentifier{},
+		NASKeySetIdentifier: nas.KeySetIdentifier{Value: ue.eksi},
 		EPSMobileIdentity:   eps.IMSIIdentity(eps.IMSI(ue.IMSI)),
 	}
 
 	if ue.detachGUTI != nil {
 		req.EPSMobileIdentity = *ue.detachGUTI
-		req.NASKeySetIdentifier = nas.KeySetIdentifier{Value: ue.eksi}
 	}
 
 	plain, err := req.MarshalBinary()
