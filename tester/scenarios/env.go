@@ -7,6 +7,8 @@ import (
 	"fmt"
 	"os"
 	"strings"
+
+	"github.com/ellanetworks/core/tester/coreprofile"
 )
 
 type IPFamily int
@@ -45,6 +47,20 @@ type Env struct {
 	GNBCoreTargets  map[string]string
 	APIAddress      string
 	APIToken        string
+	// Profile is the Core Profile of the core under test. Read it through
+	// CoreProfile.
+	Profile coreprofile.Profile
+}
+
+// CoreProfile returns the Core Profile the scenarios check the core against.
+// An Env that sets none gets Ella Core's, the core upstream's scenarios were
+// written against, so upstream's callers keep their behaviour.
+func (e Env) CoreProfile() coreprofile.Profile {
+	if e.Profile.Name == "" {
+		return coreprofile.EllaCore()
+	}
+
+	return e.Profile
 }
 
 type GNB struct {

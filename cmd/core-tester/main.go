@@ -11,6 +11,7 @@ import (
 	"strings"
 	"syscall"
 
+	"github.com/ellanetworks/core/tester/coreprofile"
 	"github.com/ellanetworks/core/tester/logger"
 	"github.com/ellanetworks/core/tester/provisioning"
 	"github.com/ellanetworks/core/tester/provisioning/ellacore"
@@ -31,6 +32,7 @@ var (
 	ipVersion       string
 	apiAddress      string
 	apiToken        string
+	coreProfile     string
 )
 
 func main() {
@@ -94,6 +96,8 @@ func runCmd() *cobra.Command {
 	run.PersistentFlags().StringVar(&apiToken, "ella-api-token", "", "Ella Core API token")
 	run.PersistentFlags().BoolVar(&verbose, "verbose", false, "verbose logging")
 	run.PersistentFlags().StringVar(&ipVersion, "ip-version", "", "IP address family: ipv4, ipv6, or dualstack")
+	run.PersistentFlags().StringVar(&coreProfile, "core-profile", coreprofile.EllaCore().Name,
+		"Core Profile the scenario checks the core against")
 
 	for _, name := range scenarios.List() {
 		sc, _ := scenarios.Get(name)
@@ -138,12 +142,18 @@ func scenarioSubcommand(sc scenarios.Scenario) *cobra.Command {
 				_ = os.Setenv("IP_VERSION", ipVersion)
 			}
 
+			profile, err := coreprofile.Named(coreProfile)
+			if err != nil {
+				return fmt.Errorf("invalid --core-profile: %w", err)
+			}
+
 			env := scenarios.Env{
 				CoreN2Addresses: coreN2Addresses,
 				GNBs:            gnbs,
 				GNBCoreTargets:  targets,
 				APIAddress:      apiAddress,
 				APIToken:        apiToken,
+				Profile:         profile,
 			}
 
 			ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
