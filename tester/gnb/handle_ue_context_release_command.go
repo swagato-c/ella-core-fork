@@ -32,9 +32,19 @@ func handleUEContextReleaseCommand(gnb *GnodeB, value []byte) error {
 		zap.Int64("AMF UE NGAP ID", amfUEID),
 	)
 
-	ue, err := gnb.LoadUE(ranUEID)
-	if err != nil {
-		return fmt.Errorf("cannot find UE for UEContextReleaseCommand message: %v", err)
+	// A context with no UE behind it is one this gNB admitted as a handover
+	// target for a UE that never arrived. An AMF may release it when the
+	// handover is cancelled, and the gNB still completes the release
+	// (TS 38.413 v19.4.0 §8.3.3.2).
+	ue, noUE := gnb.LoadUE(ranUEID)
+	if noUE != nil {
+		logger.GnbLogger.Debug("Releasing a UE context with no UE", zap.Int64("RAN UE NGAP ID", ranUEID), zap.Error(noUE))
+	}
+
+	rrcRelease := func() {
+		if noUE == nil {
+			ue.RRCRelease()
+		}
 	}
 
 	var released [16]bool
@@ -59,7 +69,7 @@ func handleUEContextReleaseCommand(gnb *GnodeB, value []byte) error {
 		Tac:           gnb.TAC,
 	})
 	if err != nil {
-		ue.RRCRelease()
+		rrcRelease()
 
 		return fmt.Errorf("could not send UEContextReleaseComplete: %v", err)
 	}
@@ -69,7 +79,7 @@ func handleUEContextReleaseCommand(gnb *GnodeB, value []byte) error {
 	gnb.dropUEContext(ranUEID)
 	gnb.dropSelectedPLMN(ranUEID)
 
-	ue.RRCRelease()
+	rrcRelease()
 
 	logger.GnbLogger.Debug(
 		"Sent UE Context Release Complete",
