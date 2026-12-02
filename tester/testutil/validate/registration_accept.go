@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/ellanetworks/core/nas/fgs"
+	"github.com/ellanetworks/core/tester/coreprofile"
 	"github.com/ellanetworks/core/tester/testutil"
 	"github.com/ellanetworks/core/tester/ue"
 )
@@ -27,6 +28,9 @@ type RegistrationAcceptOpts struct {
 	Mcc            string
 	Mnc            string
 	ExpectedSlices []ExpectedSlice // If set, validates all allowed NSSAI entries
+	// T3512 is the periodic registration timer the core profile expects; the
+	// zero value accepts any. The Registration Accept must carry one either way.
+	T3512 coreprofile.Expected[time.Duration]
 }
 
 func RegistrationAccept(opts *RegistrationAcceptOpts) error {
@@ -84,8 +88,8 @@ func RegistrationAccept(opts *RegistrationAcceptOpts) error {
 		return fmt.Errorf("T3512 carries no duration: %s", msg.T3512)
 	}
 
-	if timerInSeconds := int(d / time.Second); timerInSeconds != 3600 {
-		return fmt.Errorf("T3512 timer in seconds not the expected value, got: %d, want: 3600", timerInSeconds)
+	if !opts.T3512.Matches(d) {
+		return fmt.Errorf("T3512 is %s, want %s", d, opts.T3512)
 	}
 
 	return nil

@@ -8,7 +8,6 @@ import (
 	"fmt"
 
 	"github.com/ellanetworks/core/nas/eps"
-	"github.com/ellanetworks/core/s1ap"
 	"github.com/ellanetworks/core/tester/s1enb"
 	"github.com/ellanetworks/core/tester/scenarios"
 	"github.com/spf13/pflag"
@@ -58,9 +57,8 @@ func runS1ENBTAUReject(_ context.Context, env scenarios.Env, _ any) error {
 			res.EMMCause, eps.EMMCauseUEIdentityCannotBeDerived)
 	}
 
-	if !res.ReleaseCause.Equal(s1ap.CauseNASUnspecified.Cause()) {
-		return fmt.Errorf("UE Context Release Command cause = %s, want NAS unspecified",
-			res.ReleaseCause)
+	if want, named := env.CoreProfile().TAURejectReleaseCause.Value(); named && !res.ReleaseCause.Equal(want.Cause()) {
+		return fmt.Errorf("UE Context Release Command cause = %s, want %s", res.ReleaseCause, want.Cause())
 	}
 
 	return nil

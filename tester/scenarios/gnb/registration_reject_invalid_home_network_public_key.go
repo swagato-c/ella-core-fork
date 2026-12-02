@@ -101,7 +101,7 @@ func runRegistrationRejectInvalidHomeNetworkPublicKey(_ context.Context, env sce
 		return fmt.Errorf("did not receive Registration Reject: %v", err)
 	}
 
-	err = validateRegistrationReject(msg, 9 /* 5GMM cause #9: UE identity cannot be derived by the network */)
+	err = validateRegistrationReject(msg, env.CoreProfile().InvalidHomeNetworkKeyCause)
 	if err != nil {
 		return fmt.Errorf("NAS PDU validation failed: %v", err)
 	}

@@ -8,6 +8,7 @@ import (
 	"net/netip"
 
 	"github.com/ellanetworks/core/nas/fgs"
+	"github.com/ellanetworks/core/tester/coreprofile"
 	"github.com/ellanetworks/core/tester/testutil"
 )
 
@@ -29,6 +30,32 @@ type ExpectedPDUSessionEstablishmentAccept struct {
 	MaximumBitRateDownlinkMbps uint64
 	Qfi                        uint8
 	FiveQI                     uint8
+	// SessionAMBRUnit is the unit the core profile expects the Session-AMBR
+	// in; the zero value accepts any unit. The bit rate is checked either way.
+	SessionAMBRUnit coreprofile.Expected[fgs.SessionAMBRUnit]
+}
+
+// sessionAMBR checks the Session-AMBR's bit rate, in whatever unit the core
+// chose (TS 24.501 v19.8.0 §9.11.4.14), and its unit against the profile.
+func sessionAMBR(ambr fgs.SessionAMBR, opts *ExpectedPDUSessionEstablishmentAccept) error {
+	downlink, uplink, ok := ambr.Kbps()
+	if !ok {
+		return fmt.Errorf("session AMBR %+v carries a unit with no bit rate", ambr)
+	}
+
+	if uplink != opts.MaximumBitRateUplinkMbps*1000 {
+		return fmt.Errorf("uplink session AMBR is %d kbps (%d × %s), want %d Mbps", uplink, ambr.Uplink, ambr.UplinkUnit, opts.MaximumBitRateUplinkMbps)
+	}
+
+	if downlink != opts.MaximumBitRateDownlinkMbps*1000 {
+		return fmt.Errorf("downlink session AMBR is %d kbps (%d × %s), want %d Mbps", downlink, ambr.Downlink, ambr.DownlinkUnit, opts.MaximumBitRateDownlinkMbps)
+	}
+
+	if !opts.SessionAMBRUnit.Matches(ambr.UplinkUnit) || !opts.SessionAMBRUnit.Matches(ambr.DownlinkUnit) {
+		return fmt.Errorf("session AMBR units are %s uplink and %s downlink, want %s", ambr.UplinkUnit, ambr.DownlinkUnit, opts.SessionAMBRUnit)
+	}
+
+	return nil
 }
 
 func PDUSessionEstablishmentAccept(plain []byte, opts *ExpectedPDUSessionEstablishmentAccept) error {
@@ -61,22 +88,8 @@ func PDUSessionEstablishmentAccept(plain []byte, opts *ExpectedPDUSessionEstabli
 		return fmt.Errorf("authorized qos rules is missing")
 	}
 
-	ambr := acc.SessionAMBR
-
-	if uint64(ambr.Uplink) != opts.MaximumBitRateUplinkMbps {
-		return fmt.Errorf("uplink ambr value not expected, got: %d, expected: %d", ambr.Uplink, opts.MaximumBitRateUplinkMbps)
-	}
-
-	if uint64(ambr.Downlink) != opts.MaximumBitRateDownlinkMbps {
-		return fmt.Errorf("downlink ambr value not expected, got: %d, expected: %d", ambr.Downlink, opts.MaximumBitRateDownlinkMbps)
-	}
-
-	if ambr.DownlinkUnit != fgs.SessionAMBRUnit1Mbps {
-		return fmt.Errorf("downlink ambr unit not expected, got: %d, expected: %d", ambr.DownlinkUnit, fgs.SessionAMBRUnit1Mbps)
-	}
-
-	if ambr.UplinkUnit != fgs.SessionAMBRUnit1Mbps {
-		return fmt.Errorf("uplink ambr unit not expected, got: %d, expected: %d", ambr.UplinkUnit, fgs.SessionAMBRUnit1Mbps)
+	if err := sessionAMBR(acc.SessionAMBR, opts); err != nil {
+		return err
 	}
 
 	if acc.PDUSessionID != opts.PDUSessionID {

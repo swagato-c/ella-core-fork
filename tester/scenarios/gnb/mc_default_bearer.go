@@ -53,6 +53,7 @@ func runMCDefaultBearer(_ context.Context, env scenarios.Env) error {
 	}
 
 	err = validate.PDUSessionEstablishmentAccept(registration.Session.Accept, &validate.ExpectedPDUSessionEstablishmentAccept{
+		SessionAMBRUnit:            env.CoreProfile().SessionAMBRUnit,
 		PDUSessionID:               scenarios.DefaultPDUSessionID,
 		PDUSessionType:             fgs.PDUSessionType(env.PDUSessionType()),
 		UeIPSubnet:                 netip.MustParsePrefix(scenarios.MCUEIPv4Pool),

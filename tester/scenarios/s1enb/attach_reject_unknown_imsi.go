@@ -7,6 +7,7 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/ellanetworks/core/nas/eps"
 	"github.com/ellanetworks/core/tester/scenarios"
 	"github.com/spf13/pflag"
 )
@@ -43,9 +44,8 @@ func runS1ENBAttachRejectUnknownIMSI(_ context.Context, env scenarios.Env, _ any
 		return fmt.Errorf("attach: %w", err)
 	}
 
-	// EMM cause #3, Illegal UE (TS 24.301 §9.9.3.9).
-	if cause != 3 {
-		return fmt.Errorf("expected Attach Reject cause #3 (Illegal UE), got #%d", cause)
+	if want := env.CoreProfile().UnknownIMSICause; !want.Matches(eps.EMMCause(cause)) {
+		return fmt.Errorf("attach reject cause is %s, want %s", eps.EMMCause(cause), want)
 	}
 
 	return nil

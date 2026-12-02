@@ -95,6 +95,7 @@ func runRegistrationSuccessMultiplePoliciesPerProfile(_ context.Context, env sce
 			eg.Go(func() error {
 				ranUENGAPID := int64(scenarios.DefaultRANUENGAPID) + int64(i)
 				exp := &validate.ExpectedPDUSessionEstablishmentAccept{
+					SessionAMBRUnit:            env.CoreProfile().SessionAMBRUnit,
 					PDUSessionID:               scenarios.DefaultPDUSessionID,
 					PDUSessionType:             fgs.PDUSessionType(env.PDUSessionType()),
 					UeIPSubnet:                 networks[i],

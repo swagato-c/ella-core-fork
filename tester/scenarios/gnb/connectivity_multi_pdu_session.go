@@ -208,6 +208,7 @@ func runConnectivityMultiPDUSession(ctx context.Context, env scenarios.Env, _ an
 	session1 := registration.Session
 
 	err = validate.PDUSessionEstablishmentAccept(session1.Accept, &validate.ExpectedPDUSessionEstablishmentAccept{
+		SessionAMBRUnit:            env.CoreProfile().SessionAMBRUnit,
 		PDUSessionID:               fgs.PDUSessionID(pduSessionID1),
 		PDUSessionType:             fgs.PDUSessionType(pduSessionType),
 		UeIPSubnet:                 network1,
@@ -248,6 +249,7 @@ func runConnectivityMultiPDUSession(ctx context.Context, env scenarios.Env, _ an
 	}
 
 	err = validate.PDUSessionEstablishmentAccept(session2.Accept, &validate.ExpectedPDUSessionEstablishmentAccept{
+		SessionAMBRUnit:            env.CoreProfile().SessionAMBRUnit,
 		PDUSessionID:               fgs.PDUSessionID(pduSessionID2),
 		PDUSessionType:             fgs.PDUSessionType(pduSessionType),
 		UeIPSubnet:                 network2,

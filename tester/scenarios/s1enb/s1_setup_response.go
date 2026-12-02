@@ -9,6 +9,7 @@ import (
 
 	"github.com/ellanetworks/core/nas"
 	"github.com/ellanetworks/core/s1ap"
+	"github.com/ellanetworks/core/tester/coreprofile"
 	"github.com/ellanetworks/core/tester/s1enb"
 	"github.com/ellanetworks/core/tester/scenarios"
 	"github.com/spf13/pflag"
@@ -75,7 +76,7 @@ func runS1SetupHomeENB(_ context.Context, env scenarios.Env, _ any) error {
 		return err
 	}
 
-	if _, err := validateS1SetupResponse(resp, scenarios.DefaultMCC, scenarios.DefaultMNC); err != nil {
+	if _, err := validateS1SetupResponse(resp, env.CoreProfile().MMEName, scenarios.DefaultMCC, scenarios.DefaultMNC); err != nil {
 		return err
 	}
 
@@ -108,7 +109,7 @@ func runS1SetupResponse(_ context.Context, env scenarios.Env, _ any) error {
 		return err
 	}
 
-	gummei, err := validateS1SetupResponse(resp, scenarios.DefaultMCC, scenarios.DefaultMNC)
+	gummei, err := validateS1SetupResponse(resp, env.CoreProfile().MMEName, scenarios.DefaultMCC, scenarios.DefaultMNC)
 	if err != nil {
 		return err
 	}
@@ -148,15 +149,19 @@ type servedMME struct {
 	code    uint8
 }
 
-func validateS1SetupResponse(resp *s1ap.S1SetupResponse, expMCC, expMNC string) (servedMME, error) {
+func validateS1SetupResponse(resp *s1ap.S1SetupResponse, mmeName coreprofile.Expected[string], expMCC, expMNC string) (servedMME, error) {
 	var out servedMME
 
-	if resp.MMEName == nil {
-		return out, fmt.Errorf("MME Name missing")
-	}
+	// The MME Name IE is optional (TS 36.413 §9.1.8.5); only a profile that
+	// names the MME requires it.
+	if want, named := mmeName.Value(); named {
+		if resp.MMEName == nil {
+			return out, fmt.Errorf("MME Name missing, want %q", want)
+		}
 
-	if *resp.MMEName != "ella" {
-		return out, fmt.Errorf("MME Name: got %q, want %q", *resp.MMEName, "ella")
+		if !mmeName.Matches(*resp.MMEName) {
+			return out, fmt.Errorf("MME Name: got %q, want %q", *resp.MMEName, want)
+		}
 	}
 
 	if resp.RelativeMMECapacity == nil {

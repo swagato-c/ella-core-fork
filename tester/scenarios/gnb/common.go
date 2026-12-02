@@ -10,8 +10,8 @@ import (
 	"time"
 
 	"github.com/ellanetworks/core/etsi"
-	"github.com/ellanetworks/core/nas"
 	"github.com/ellanetworks/core/nas/fgs"
+	"github.com/ellanetworks/core/tester/coreprofile"
 	"github.com/ellanetworks/core/tester/gnb"
 	"github.com/ellanetworks/core/tester/scenarios"
 	"github.com/ellanetworks/core/tester/testutil"
@@ -79,6 +79,7 @@ func buildSubscribers(numSubscribers int, startIMSI string) ([]subscriber, error
 }
 
 type initialRegistrationOpts struct {
+	Profile                coreprofile.Profile
 	RANUENGAPID            int64
 	PDUSessionID           uint8
 	ExpectedPDUSessionType uint8
@@ -107,7 +108,7 @@ func runInitialRegistration(opts *initialRegistrationOpts) error {
 		return fmt.Errorf("did not receive Security Mode Command: %v", err)
 	}
 
-	err = validateSecurityModeCommand(nasMsg)
+	err = validateSecurityModeCommand(nasMsg, opts.Profile, opts.UE.UeSecurity.UeSecurityCapability)
 	if err != nil {
 		return fmt.Errorf("could not validate NAS PDU Security Mode Command: %v", err)
 	}
@@ -118,6 +119,7 @@ func runInitialRegistration(opts *initialRegistrationOpts) error {
 	}
 
 	err = validate.RegistrationAccept(&validate.RegistrationAcceptOpts{
+		T3512:  opts.Profile.T3512,
 		NASMsg: nasMsg,
 		UE:     opts.UE,
 		Sst:    opts.GnodeB.SST,
@@ -140,6 +142,7 @@ func runInitialRegistration(opts *initialRegistrationOpts) error {
 	}
 
 	err = validate.PDUSessionEstablishmentAccept(msg, &validate.ExpectedPDUSessionEstablishmentAccept{
+		SessionAMBRUnit:            opts.Profile.SessionAMBRUnit,
 		PDUSessionID:               fgs.PDUSessionID(opts.PDUSessionID),
 		PDUSessionType:             fgs.PDUSessionType(opts.ExpectedPDUSessionType),
 		UeIPSubnet:                 network,
@@ -179,7 +182,9 @@ func validateAuthenticationRequest(plain []byte) error {
 	return nil
 }
 
-func validateSecurityModeCommand(plain []byte) error {
+// validateSecurityModeCommand checks the Security Mode Command a UE with
+// capability caps received against the core profile.
+func validateSecurityModeCommand(plain []byte, profile coreprofile.Profile, caps fgs.UESecurityCapability) error {
 	smc, err := testutil.ExpectNAS[*fgs.SecurityModeCommand](plain)
 	if err != nil {
 		return err
@@ -193,29 +198,34 @@ func validateSecurityModeCommand(plain []byte) error {
 		return fmt.Errorf("replayed ue security capabilities is missing")
 	}
 
-	if smc.IMEISVRequested == nil {
+	if profile.RequestsIMEISV && smc.IMEISVRequested == nil {
 		return fmt.Errorf("imeisv request is missing")
 	}
 
-	if smc.IntegrityAlgorithm != nas.IntegrityAES {
-		return fmt.Errorf("integrity protection algorithm not the expected value (got: %d)", smc.IntegrityAlgorithm)
+	integrity, ciphering, err := profile.SelectedNASAlgorithms(caps)
+	if err != nil {
+		return err
 	}
 
-	if smc.CipheringAlgorithm != nas.CipheringAES {
-		return fmt.Errorf("ciphering algorithm not the expected value (got: %d)", smc.CipheringAlgorithm)
+	if smc.IntegrityAlgorithm != integrity {
+		return fmt.Errorf("integrity protection algorithm is %s, want %s", smc.IntegrityAlgorithm, integrity)
+	}
+
+	if smc.CipheringAlgorithm != ciphering {
+		return fmt.Errorf("ciphering algorithm is %s, want %s", smc.CipheringAlgorithm, ciphering)
 	}
 
 	return nil
 }
 
-func validateRegistrationReject(plain []byte, cause uint8) error {
+func validateRegistrationReject(plain []byte, cause coreprofile.Expected[fgs.GMMCause]) error {
 	rej, err := testutil.ExpectNAS[*fgs.RegistrationReject](plain)
 	if err != nil {
 		return err
 	}
 
-	if rej.Cause != fgs.GMMCause(cause) {
-		return fmt.Errorf("NAS Registration Reject Cause is not Unknown UE (%x), received (%x)", cause, rej.Cause)
+	if !cause.Matches(rej.Cause) {
+		return fmt.Errorf("registration reject cause is %s, want %s", rej.Cause, cause)
 	}
 
 	return nil

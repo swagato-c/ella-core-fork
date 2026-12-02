@@ -122,6 +122,7 @@ func runRegistrationSuccessMultipleDataNetworks(_ context.Context, env scenarios
 				}
 
 				exp := &validate.ExpectedPDUSessionEstablishmentAccept{
+					SessionAMBRUnit:            env.CoreProfile().SessionAMBRUnit,
 					PDUSessionID:               scenarios.DefaultPDUSessionID,
 					PDUSessionType:             fgs.PDUSessionType(env.PDUSessionType()),
 					UeIPSubnet:                 network,

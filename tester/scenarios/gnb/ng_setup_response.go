@@ -11,6 +11,7 @@ import (
 
 	"github.com/ellanetworks/core/nas"
 	"github.com/ellanetworks/core/ngap"
+	"github.com/ellanetworks/core/tester/coreprofile"
 	"github.com/ellanetworks/core/tester/gnb"
 	"github.com/ellanetworks/core/tester/scenarios"
 	"github.com/ellanetworks/core/tester/testutil"
@@ -83,12 +84,12 @@ func ngSetupOneRadio(env scenarios.Env, index int) error {
 		return fmt.Errorf("parse NGSetupResponse: %w", err)
 	}
 
-	return validateNGSetupResponse(resp, scenarios.DefaultMCC, scenarios.DefaultMNC, scenarios.DefaultSST, scenarios.DefaultSD)
+	return validateNGSetupResponse(resp, env.CoreProfile().AMFName, scenarios.DefaultMCC, scenarios.DefaultMNC, scenarios.DefaultSST, scenarios.DefaultSD)
 }
 
-func validateNGSetupResponse(resp *ngap.NGSetupResponse, expMCC, expMNC string, expSST int, expSD string) error {
-	if resp.AMFName != "amf" {
-		return fmt.Errorf("AMF Name: got %q, want %q", resp.AMFName, "amf")
+func validateNGSetupResponse(resp *ngap.NGSetupResponse, amfName coreprofile.Expected[string], expMCC, expMNC string, expSST int, expSD string) error {
+	if !amfName.Matches(resp.AMFName) {
+		return fmt.Errorf("AMF Name: got %q, want %s", resp.AMFName, amfName)
 	}
 
 	if len(resp.ServedGUAMIList) == 0 {

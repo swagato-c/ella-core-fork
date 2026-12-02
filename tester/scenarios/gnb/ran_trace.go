@@ -53,6 +53,7 @@ func runRANTrace(_ context.Context, env scenarios.Env, _ any) error {
 	gNodeB.AddUE(ranUENGAPID, newUE)
 
 	if err := runInitialRegistration(&initialRegistrationOpts{
+		Profile:                env.CoreProfile(),
 		RANUENGAPID:            ranUENGAPID,
 		PDUSessionID:           scenarios.DefaultPDUSessionID,
 		ExpectedPDUSessionType: env.PDUSessionType(),

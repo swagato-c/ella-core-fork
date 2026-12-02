@@ -206,6 +206,7 @@ func runRegistrationSuccessMultipleSlices(_ context.Context, env scenarios.Env, 
 		}
 
 		err = validate.RegistrationAccept(&validate.RegistrationAcceptOpts{
+			T3512:  env.CoreProfile().T3512,
 			NASMsg: nasMsg,
 			UE:     newUE,
 			Sst:    tc.expectedSST,
@@ -226,6 +227,7 @@ func runRegistrationSuccessMultipleSlices(_ context.Context, env scenarios.Env, 
 		}
 
 		err = validate.PDUSessionEstablishmentAccept(pduMsg, &validate.ExpectedPDUSessionEstablishmentAccept{
+			SessionAMBRUnit:            env.CoreProfile().SessionAMBRUnit,
 			PDUSessionID:               scenarios.DefaultPDUSessionID,
 			PDUSessionType:             fgs.PDUSessionType(env.PDUSessionType()),
 			UeIPSubnet:                 network,

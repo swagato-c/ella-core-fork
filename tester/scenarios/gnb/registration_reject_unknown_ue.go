@@ -87,7 +87,7 @@ func runRegistrationRejectUnknownUE(_ context.Context, env scenarios.Env, _ any)
 		return fmt.Errorf("did not receive Registration Reject: %v", err)
 	}
 
-	err = validateRegistrationReject(msg, 3 /* 5GMM cause #3: Illegal UE */)
+	err = validateRegistrationReject(msg, env.CoreProfile().UnknownSUPICause)
 	if err != nil {
 		return fmt.Errorf("NAS PDU validation failed: %v", err)
 	}

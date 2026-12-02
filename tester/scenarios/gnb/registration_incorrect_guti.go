@@ -11,6 +11,7 @@ import (
 	"github.com/ellanetworks/core/nas"
 	"github.com/ellanetworks/core/nas/fgs"
 	"github.com/ellanetworks/core/ngap"
+	"github.com/ellanetworks/core/tester/coreprofile"
 	"github.com/ellanetworks/core/tester/gnb"
 	"github.com/ellanetworks/core/tester/scenarios"
 	"github.com/ellanetworks/core/tester/testutil"
@@ -89,6 +90,7 @@ func runRegistrationIncorrectGUTI(_ context.Context, env scenarios.Env, _ any) e
 	gNodeB.AddUE(int64(scenarios.DefaultRANUENGAPID), newUE)
 
 	err = runInitialRegistrationWithIdentityRequest(&initialRegistrationWithIdentityRequestOpts{
+		Profile:                env.CoreProfile(),
 		Mcc:                    scenarios.DefaultMCC,
 		Mnc:                    scenarios.DefaultMNC,
 		Sst:                    scenarios.DefaultSST,
@@ -123,6 +125,7 @@ func runRegistrationIncorrectGUTI(_ context.Context, env scenarios.Env, _ any) e
 }
 
 type initialRegistrationWithIdentityRequestOpts struct {
+	Profile                coreprofile.Profile
 	Mcc                    string
 	Mnc                    string
 	Sst                    int32
@@ -157,6 +160,7 @@ func runInitialRegistrationWithIdentityRequest(opts *initialRegistrationWithIden
 	}
 
 	err = validate.RegistrationAccept(&validate.RegistrationAcceptOpts{
+		T3512:  opts.Profile.T3512,
 		NASMsg: nasMsg,
 		UE:     opts.UE,
 		Sst:    opts.Sst,
@@ -179,6 +183,7 @@ func runInitialRegistrationWithIdentityRequest(opts *initialRegistrationWithIden
 	}
 
 	err = validate.PDUSessionEstablishmentAccept(msg, &validate.ExpectedPDUSessionEstablishmentAccept{
+		SessionAMBRUnit:            opts.Profile.SessionAMBRUnit,
 		PDUSessionID:               fgs.PDUSessionID(opts.PDUSessionID),
 		PDUSessionType:             fgs.PDUSessionType(opts.ExpectedPDUSessionType),
 		UeIPSubnet:                 network,

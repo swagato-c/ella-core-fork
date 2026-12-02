@@ -99,6 +99,7 @@ func runRegistrationSuccessV4V6(_ context.Context, env scenarios.Env, _ any) err
 	gNodeB.AddUE(int64(scenarios.DefaultRANUENGAPID), newUE)
 
 	err = runInitialRegistration(&initialRegistrationOpts{
+		Profile:                env.CoreProfile(),
 		RANUENGAPID:            int64(scenarios.DefaultRANUENGAPID),
 		PDUSessionID:           scenarios.DefaultPDUSessionID,
 		ExpectedPDUSessionType: uint8(fgs.PDUSessionTypeIPv4v6),

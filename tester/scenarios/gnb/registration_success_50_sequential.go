@@ -61,6 +61,7 @@ func runRegistrationSuccess50Sequential(_ context.Context, env scenarios.Env, _ 
 		ranUENGAPID := int64(scenarios.DefaultRANUENGAPID) + int64(i)
 
 		exp := &validate.ExpectedPDUSessionEstablishmentAccept{
+			SessionAMBRUnit:            env.CoreProfile().SessionAMBRUnit,
 			PDUSessionID:               scenarios.DefaultPDUSessionID,
 			PDUSessionType:             fgs.PDUSessionType(env.PDUSessionType()),
 			UeIPSubnet:                 network,
