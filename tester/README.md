@@ -71,8 +71,9 @@ once it is opened.
 | 15 | flexicore's Core Profile | Add flexicore's Core Profile | carried; offer pending |
 | 16 | A handover target gNB completes the release of a context its UE never reached (found once 9 let `gnb/n2_handover_cancel` reach the cancel against Open5GS) | Complete the release of a handover target context the UE never reached | carried; offer pending |
 | 17 | golangci-lint clean (no behaviour change) | Make the tester pass golangci-lint | carried; offer pending |
+| 18 | The NG Setup Response's Slice Support List read from the Core Profile | Read the NG Setup Response's supported slice from the Core Profile | carried; offer pending |
 
-Changes 12 to 15 are flexicore-specific in their profile; the profile
+Changes 12 to 15 and 18 are flexicore-specific in their profile; the profile
 mechanism itself is what would be offered.
 
 ### Core Profiles
@@ -89,6 +90,7 @@ say whether the core performs a spec-optional procedure.
 | T3512 | 3600 s | any |
 | Session-AMBR unit (bit rates are always compared) | 1 Mbps | any |
 | AMF Name / MME Name | `amf` / `ella` | any |
+| Slice Support List in the NG Setup Response | the default slice only (SST 1, SD `102030`) | any (no slices in flexicore's configuration yet) |
 | 5GMM cause, unknown SUPI / unknown home network key | #3 / #9 | any |
 | EMM cause, unknown IMSI | #3 | any |
 | Release cause after a TAU Reject | NAS unspecified | any |

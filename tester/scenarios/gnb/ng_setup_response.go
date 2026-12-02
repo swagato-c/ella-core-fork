@@ -84,12 +84,14 @@ func ngSetupOneRadio(env scenarios.Env, index int) error {
 		return fmt.Errorf("parse NGSetupResponse: %w", err)
 	}
 
-	return validateNGSetupResponse(resp, env.CoreProfile().AMFName, scenarios.DefaultMCC, scenarios.DefaultMNC, scenarios.DefaultSST, scenarios.DefaultSD)
+	return validateNGSetupResponse(resp, env.CoreProfile())
 }
 
-func validateNGSetupResponse(resp *ngap.NGSetupResponse, amfName coreprofile.Expected[string], expMCC, expMNC string, expSST int, expSD string) error {
-	if !amfName.Matches(resp.AMFName) {
-		return fmt.Errorf("AMF Name: got %q, want %s", resp.AMFName, amfName)
+// validateNGSetupResponse checks resp for the scenarios' PLMN, and its AMF
+// name and slices against profile.
+func validateNGSetupResponse(resp *ngap.NGSetupResponse, profile coreprofile.Profile) error {
+	if !profile.AMFName.Matches(resp.AMFName) {
+		return fmt.Errorf("AMF Name: got %q, want %s", resp.AMFName, profile.AMFName)
 	}
 
 	if len(resp.ServedGUAMIList) == 0 {
@@ -107,25 +109,25 @@ func validateNGSetupResponse(resp *ngap.NGSetupResponse, amfName coreprofile.Exp
 	plmn := resp.PLMNSupportList[0]
 
 	mcc, mnc := plmnIDToString(plmn.PLMNIdentity)
-	if mcc != expMCC {
-		return fmt.Errorf("MCC: got %q, want %q", mcc, expMCC)
+	if mcc != scenarios.DefaultMCC {
+		return fmt.Errorf("MCC: got %q, want %q", mcc, scenarios.DefaultMCC)
 	}
 
-	if mnc != expMNC {
-		return fmt.Errorf("MNC: got %q, want %q", mnc, expMNC)
+	if mnc != scenarios.DefaultMNC {
+		return fmt.Errorf("MNC: got %q, want %q", mnc, scenarios.DefaultMNC)
+	}
+
+	want, ok := profile.SupportedSlice.Value()
+	if !ok {
+		return nil
 	}
 
 	if len(plmn.SliceSupportList) != 1 {
 		return fmt.Errorf("slice support list: got %d entries, want 1", len(plmn.SliceSupportList))
 	}
 
-	sst, sd := snssaiToString(plmn.SliceSupportList[0].SNSSAI)
-	if int(sst) != expSST {
-		return fmt.Errorf("SST: got %d, want %d", sst, expSST)
-	}
-
-	if sd != expSD {
-		return fmt.Errorf("SD: got %q, want %q", sd, expSD)
+	if got := snssai(plmn.SliceSupportList[0].SNSSAI); got != want {
+		return fmt.Errorf("supported slice: got %+v, want %+v", got, want)
 	}
 
 	return nil
@@ -142,11 +144,11 @@ func plmnIDToString(id ngap.PLMNIdentity) (string, string) {
 	return p.MCC, p.MNC
 }
 
-func snssaiToString(snssai ngap.SNSSAI) (int32, string) {
+func snssai(s ngap.SNSSAI) coreprofile.SNSSAI {
 	sd := ""
-	if snssai.SD != nil {
-		sd = hex.EncodeToString(snssai.SD[:])
+	if s.SD != nil {
+		sd = hex.EncodeToString(s.SD[:])
 	}
 
-	return int32(snssai.SST), sd
+	return coreprofile.SNSSAI{SST: int32(s.SST), SD: sd}
 }

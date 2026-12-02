@@ -53,6 +53,13 @@ func (e Expected[T]) String() string {
 	return fmt.Sprint(e.value)
 }
 
+// SNSSAI is an S-NSSAI as the scenarios configure it: the SST, and the SD
+// in hex, empty when the slice has none.
+type SNSSAI struct {
+	SST int32
+	SD  string
+}
+
 // Profile is one core's Core Profile.
 type Profile struct {
 	// Name identifies the profile in logs and on the command line.
@@ -82,6 +89,12 @@ type Profile struct {
 	// which are configuration.
 	AMFName Expected[string]
 	MMEName Expected[string]
+
+	// SupportedSlice is the one S-NSSAI the AMF lists for the PLMN in the NG
+	// Setup Response's Slice Support List. The slices an AMF supports are
+	// configuration (TS 23.501 v19.9.0 §5.15.8); the zero Expected accepts
+	// a list of any length.
+	SupportedSlice Expected[SNSSAI]
 
 	// UnknownSUPICause and InvalidHomeNetworkKeyCause are the 5GMM causes of a
 	// Registration Reject for a SUPI the UDM does not know and for a SUCI
@@ -172,14 +185,17 @@ func Named(name string) (Profile, error) {
 // upstream's scenarios hard-coded.
 func EllaCore() Profile {
 	return Profile{
-		Name:                                "ella-core",
-		NASIntegrity:                        []nas.IntegrityAlgorithm{nas.IntegrityAES},
-		NASCiphering:                        []nas.CipheringAlgorithm{nas.CipheringAES},
-		RequestsIMEISV:                      true,
-		T3512:                               Exactly(3600 * time.Second),
-		SessionAMBRUnit:                     Exactly(fgs.SessionAMBRUnit1Mbps),
-		AMFName:                             Exactly("amf"),
-		MMEName:                             Exactly("ella"),
+		Name:            "ella-core",
+		NASIntegrity:    []nas.IntegrityAlgorithm{nas.IntegrityAES},
+		NASCiphering:    []nas.CipheringAlgorithm{nas.CipheringAES},
+		RequestsIMEISV:  true,
+		T3512:           Exactly(3600 * time.Second),
+		SessionAMBRUnit: Exactly(fgs.SessionAMBRUnit1Mbps),
+		AMFName:         Exactly("amf"),
+		MMEName:         Exactly("ella"),
+		// The slice every scenario provisions (scenarios.DefaultSST and
+		// DefaultSD), the only one Ella Core then supports.
+		SupportedSlice:                      Exactly(SNSSAI{SST: 1, SD: "102030"}),
 		UnknownSUPICause:                    Exactly(fgs.GMMCauseIllegalUE),
 		InvalidHomeNetworkKeyCause:          Exactly(fgs.GMMCauseUEIdentityCannotBeDerived),
 		UnknownIMSICause:                    Exactly(eps.EMMCauseIllegalUE),
