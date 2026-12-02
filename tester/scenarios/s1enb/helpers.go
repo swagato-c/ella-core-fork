@@ -51,6 +51,7 @@ func startENBOn(env scenarios.Env, core string, index int, datapath bool) (*s1en
 	g := env.FirstGNB()
 
 	return s1enb.Start(&s1enb.StartOpts{
+		Profile:          env.CoreProfile(),
 		ENBID:            uint32(enbID) + uint32(index), // #nosec G115 -- index is a small core position
 		MCC:              scenarios.DefaultMCC,
 		MNC:              scenarios.DefaultMNC,

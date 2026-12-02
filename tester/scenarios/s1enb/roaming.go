@@ -136,6 +136,7 @@ func runRoamingAttach(ctx context.Context, env scenarios.Env, p *roamingParams) 
 	g := env.FirstGNB()
 
 	e, err := s1enb.Start(&s1enb.StartOpts{
+		Profile:          env.CoreProfile(),
 		ENBID:            uint32(enbID) + uint32(p.ENBIndex), // #nosec G115 -- a small tester index
 		MCC:              p.MCC,
 		MNC:              p.MNC,

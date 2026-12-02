@@ -56,11 +56,7 @@ type Env struct {
 // An Env that sets none gets Ella Core's, the core upstream's scenarios were
 // written against, so upstream's callers keep their behaviour.
 func (e Env) CoreProfile() coreprofile.Profile {
-	if e.Profile.Name == "" {
-		return coreprofile.EllaCore()
-	}
-
-	return e.Profile
+	return e.Profile.OrEllaCore()
 }
 
 type GNB struct {

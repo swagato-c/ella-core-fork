@@ -73,7 +73,8 @@ func runS1ENBFailoverConnectivity(ctx context.Context, env scenarios.Env) error 
 	g := env.FirstGNB()
 
 	e, err := s1enb.Start(&s1enb.StartOpts{
-		ENBID: uint32(enbID), MCC: scenarios.DefaultMCC, MNC: scenarios.DefaultMNC, TAC: scenarios.DefaultTAC,
+		Profile: env.CoreProfile(),
+		ENBID:   uint32(enbID), MCC: scenarios.DefaultMCC, MNC: scenarios.DefaultMNC, TAC: scenarios.DefaultTAC,
 		Name: "Ella-Core-Tester-S1eNB-HA", CoreS1MMEAddresses: mmeAddrs,
 		ENBAddress: g.N2Address, ENBN3Address: g.N3Address, EnableDatapath: true,
 	})

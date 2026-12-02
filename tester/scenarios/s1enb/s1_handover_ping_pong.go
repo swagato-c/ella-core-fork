@@ -68,7 +68,8 @@ func runS1HandoverPingPong(_ context.Context, env scenarios.Env, _ any) error {
 	firstSpec, secondSpec := env.GNBs[0], env.GNBs[1]
 
 	first, err := s1enb.Start(&s1enb.StartOpts{
-		ENBID: uint32(enbID), MCC: scenarios.DefaultMCC, MNC: scenarios.DefaultMNC, TAC: scenarios.DefaultTAC,
+		Profile: env.CoreProfile(),
+		ENBID:   uint32(enbID), MCC: scenarios.DefaultMCC, MNC: scenarios.DefaultMNC, TAC: scenarios.DefaultTAC,
 		Name: "PingPong-A-S1eNB", CoreS1MMEAddress: s1mme,
 		ENBAddress: firstSpec.N2Address, ENBN3Address: firstSpec.N3Address, EnableDatapath: true,
 	})
@@ -79,7 +80,8 @@ func runS1HandoverPingPong(_ context.Context, env scenarios.Env, _ any) error {
 	defer func() { _ = first.Close() }()
 
 	second, err := s1enb.Start(&s1enb.StartOpts{
-		ENBID: uint32(enbID) + 1, MCC: scenarios.DefaultMCC, MNC: scenarios.DefaultMNC, TAC: scenarios.DefaultTAC,
+		Profile: env.CoreProfile(),
+		ENBID:   uint32(enbID) + 1, MCC: scenarios.DefaultMCC, MNC: scenarios.DefaultMNC, TAC: scenarios.DefaultTAC,
 		Name: "PingPong-B-S1eNB", CoreS1MMEAddress: s1mme,
 		ENBAddress: secondSpec.N2Address, ENBN3Address: secondSpec.N3Address, EnableDatapath: true,
 	})

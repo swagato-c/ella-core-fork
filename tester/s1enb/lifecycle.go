@@ -177,9 +177,15 @@ func (e *ENB) serviceRequest(ue *UE, guti *eps.EPSMobileIdentity, answeringPage 
 
 	ue.UseConnection(int64(ics.MMEUES1APID), enbUEID)
 
-	reallocated, err := e.answerGUTIReallocation(ue, int64(ics.MMEUES1APID), enbUEID, timeout)
-	if err != nil {
-		return nil, err
+	// Reallocating the GUTI after a Service Request is the MME's choice
+	// (TS 24.301 v19.8.0 §5.4.1.1); the UE keeps its GUTI when none comes.
+	reallocated := guti
+
+	if e.profile.GUTIReallocationAfterServiceRequest {
+		reallocated, err = e.answerGUTIReallocation(ue, int64(ics.MMEUES1APID), enbUEID, timeout)
+		if err != nil {
+			return nil, err
+		}
 	}
 
 	return &ServiceRequestResult{
@@ -214,22 +220,22 @@ func (e *ENB) PeriodicTrackingAreaUpdate(ue *UE, guti *eps.EPSMobileIdentity, ti
 
 	// mmeUEID is taken from the Accept so the Complete is delivered on the
 	// connection the MME re-keyed for this update.
-	mmeUEID, _, err := e.awaitDownlinkNAS(ue, enbUEID, eps.MsgTrackingAreaUpdateAccept, timeout)
+	mmeUEID, acceptPlain, err := e.awaitDownlinkNAS(ue, enbUEID, eps.MsgTrackingAreaUpdateAccept, timeout)
 	if err != nil {
 		return fmt.Errorf("await Tracking Area Update Accept: %w", err)
 	}
 
-	complete, err := ue.buildTrackingAreaUpdateComplete()
+	accept, err := expectDownlink[*eps.TrackingAreaUpdateAccept](acceptPlain)
 	if err != nil {
+		return fmt.Errorf("parse Tracking Area Update Accept: %w", err)
+	}
+
+	if _, err := e.acknowledgeTrackingAreaUpdateAccept(ue, mmeUEID, enbUEID, accept, guti); err != nil {
 		return err
 	}
 
-	if err := e.SendUplinkNASTransport(mmeUEID, enbUEID, complete); err != nil {
-		return err
-	}
-
-	// With no active flag the MME releases the UE back to ECM-IDLE once the GUTI
-	// reallocation is acknowledged (TS 24.301 §5.5.3.2.4).
+	// With no active flag the MME releases the UE back to ECM-IDLE once the
+	// update is done (TS 24.301 §5.5.3.2.4).
 	return e.completeContextRelease(enbUEID, timeout)
 }
 
@@ -251,7 +257,67 @@ func (e *ENB) TrackingAreaUpdateWithBearerStatus(ue *UE, guti *eps.EPSMobileIden
 		return nil, err
 	}
 
-	return e.idleTrackingAreaUpdateReturningToIdle(ue, enbUEID, timeout)
+	return e.trackingAreaUpdateReturningToIdle(ue, enbUEID, guti, timeout)
+}
+
+// trackingAreaUpdateReturningToIdle completes a TAU without the active flag for
+// a UE that presented its native GUTI old, and waits for the release back to
+// ECM-IDLE.
+func (e *ENB) trackingAreaUpdateReturningToIdle(ue *UE, enbUEID int64, old *eps.EPSMobileIdentity, timeout time.Duration) (*AttachResult, error) {
+	mmeUEID, acceptPlain, err := e.awaitDownlinkNAS(ue, enbUEID, eps.MsgTrackingAreaUpdateAccept, timeout)
+	if err != nil {
+		return nil, fmt.Errorf("s1enb: await Tracking Area Update Accept: %w", err)
+	}
+
+	accept, err := expectDownlink[*eps.TrackingAreaUpdateAccept](acceptPlain)
+	if err != nil {
+		return nil, fmt.Errorf("s1enb: parse Tracking Area Update Accept: %w", err)
+	}
+
+	guti, err := e.acknowledgeTrackingAreaUpdateAccept(ue, mmeUEID, enbUEID, accept, old)
+	if err != nil {
+		return nil, err
+	}
+
+	if err := e.completeContextRelease(enbUEID, timeout); err != nil {
+		return nil, fmt.Errorf("s1enb: release the UE back to ECM-IDLE: %w", err)
+	}
+
+	return &AttachResult{
+		MMEUES1APID:  mmeUEID,
+		ENBUES1APID:  enbUEID,
+		GUTI:         guti,
+		BearerStatus: accept.EPSBearerContextStatus,
+		EMMCause:     accept.Cause,
+	}, nil
+}
+
+// acknowledgeTrackingAreaUpdateAccept answers a TAU Accept for a UE that
+// presented its native GUTI old and returns the GUTI the UE holds afterwards.
+// A new GUTI is the MME's choice (TS 24.301 v19.8.0 §5.5.3.2.4): with one the
+// UE adopts it and sends Tracking Area Update Complete; without one it keeps
+// old and sends nothing. The core profile says which this MME does.
+func (e *ENB) acknowledgeTrackingAreaUpdateAccept(ue *UE, mmeUEID, enbUEID int64, accept *eps.TrackingAreaUpdateAccept,
+	old *eps.EPSMobileIdentity,
+) (*eps.EPSMobileIdentity, error) {
+	if accept.GUTI == nil {
+		if e.profile.GUTIReallocationAfterTAU {
+			return nil, fmt.Errorf("tracking area update accept carries no GUTI, but core profile %q reallocates it after every TAU", e.profile.Name)
+		}
+
+		return old, nil
+	}
+
+	complete, err := ue.buildTrackingAreaUpdateComplete()
+	if err != nil {
+		return nil, err
+	}
+
+	if err := e.SendUplinkNASTransport(mmeUEID, enbUEID, complete); err != nil {
+		return nil, fmt.Errorf("send Tracking Area Update Complete: %w", err)
+	}
+
+	return accept.GUTI, nil
 }
 
 func (e *ENB) awaitDownlinkNAS(ue *UE, enbUEID int64, want eps.MessageType, timeout time.Duration) (int64, []byte, error) {

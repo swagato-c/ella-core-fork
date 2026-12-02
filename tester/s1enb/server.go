@@ -22,6 +22,7 @@ import (
 	"github.com/ellanetworks/core/nas"
 	"github.com/ellanetworks/core/s1ap"
 	"github.com/ellanetworks/core/sctp"
+	"github.com/ellanetworks/core/tester/coreprofile"
 	"github.com/ellanetworks/core/tester/logger"
 	"github.com/ellanetworks/core/tester/teid"
 	"go.uber.org/zap"
@@ -99,6 +100,11 @@ type StartOpts struct {
 	ConnectAll      bool
 
 	AdditionalPLMNs []nas.PLMN
+
+	// Profile is the Core Profile of the MME: it says whether the MME
+	// reallocates the GUTI after a Service Request and a TAU. Unnamed, the
+	// eNB expects Ella Core's behaviour.
+	Profile coreprofile.Profile
 }
 
 // ENB is a connected S1AP eNB. Its methods are safe for concurrent use.
@@ -112,6 +118,7 @@ type ENB struct {
 	bplmns    s1ap.BPLMNs
 	tac       uint16
 	n3Addr    net.IP // eNB S1-U endpoint reported in bearer setup
+	profile   coreprofile.Profile
 
 	n3Conn       *net.UDPConn       // S1-U (GTP-U) socket, nil when no N3 address is configured
 	tunnels      map[uint32]*tunnel // keyed by eNB downlink TEID
@@ -221,6 +228,7 @@ func Start(opts *StartOpts) (*ENB, error) {
 	}
 
 	e := &ENB{
+		profile:           opts.Profile.OrEllaCore(),
 		UERadioCapability: DefaultUERadioCapability,
 		enbID:             opts.ENBID,
 		enbIDKind:         opts.ENBIDKind,

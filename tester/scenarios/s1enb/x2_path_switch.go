@@ -49,7 +49,8 @@ func runS1ENBX2PathSwitch(_ context.Context, env scenarios.Env, _ any) error {
 	}
 
 	source, err := s1enb.Start(&s1enb.StartOpts{
-		ENBID: uint32(enbID), MCC: scenarios.DefaultMCC, MNC: scenarios.DefaultMNC, TAC: scenarios.DefaultTAC,
+		Profile: env.CoreProfile(),
+		ENBID:   uint32(enbID), MCC: scenarios.DefaultMCC, MNC: scenarios.DefaultMNC, TAC: scenarios.DefaultTAC,
 		Name: "Source-S1eNB", CoreS1MMEAddress: s1mme, ENBAddress: g.N2Address, ENBN3Address: g.N3Address,
 	})
 	if err != nil {
@@ -59,7 +60,8 @@ func runS1ENBX2PathSwitch(_ context.Context, env scenarios.Env, _ any) error {
 	defer func() { _ = source.Close() }()
 
 	target, err := s1enb.Start(&s1enb.StartOpts{
-		ENBID: uint32(enbID) + 1, MCC: scenarios.DefaultMCC, MNC: scenarios.DefaultMNC, TAC: scenarios.DefaultTAC,
+		Profile: env.CoreProfile(),
+		ENBID:   uint32(enbID) + 1, MCC: scenarios.DefaultMCC, MNC: scenarios.DefaultMNC, TAC: scenarios.DefaultTAC,
 		Name: "Target-S1eNB", CoreS1MMEAddress: s1mme, ENBAddress: g.N2Address, ENBN3Address: g.N3Address,
 	})
 	if err != nil {

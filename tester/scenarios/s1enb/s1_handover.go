@@ -65,7 +65,8 @@ func s1HandoverConnectivity(ctx context.Context, env scenarios.Env, opts handove
 	sourceSpec, targetSpec := env.GNBs[0], env.GNBs[1]
 
 	source, err := s1enb.Start(&s1enb.StartOpts{
-		ENBID: uint32(enbID), MCC: scenarios.DefaultMCC, MNC: scenarios.DefaultMNC, TAC: scenarios.DefaultTAC,
+		Profile: env.CoreProfile(),
+		ENBID:   uint32(enbID), MCC: scenarios.DefaultMCC, MNC: scenarios.DefaultMNC, TAC: scenarios.DefaultTAC,
 		Name: "Source-S1eNB", CoreS1MMEAddresses: s1mme, ConnectAll: opts.connectAll,
 		ENBAddress: sourceSpec.N2Address, ENBN3Address: sourceSpec.N3Address, EnableDatapath: true,
 	})
@@ -76,7 +77,8 @@ func s1HandoverConnectivity(ctx context.Context, env scenarios.Env, opts handove
 	defer func() { _ = source.Close() }()
 
 	target, err := s1enb.Start(&s1enb.StartOpts{
-		ENBID: uint32(enbID) + 1, MCC: scenarios.DefaultMCC, MNC: scenarios.DefaultMNC, TAC: scenarios.DefaultTAC,
+		Profile: env.CoreProfile(),
+		ENBID:   uint32(enbID) + 1, MCC: scenarios.DefaultMCC, MNC: scenarios.DefaultMNC, TAC: scenarios.DefaultTAC,
 		Name: "Target-S1eNB", CoreS1MMEAddresses: s1mme, ConnectAll: opts.connectAll,
 		ENBAddress: targetSpec.N2Address, ENBN3Address: targetSpec.N3Address, EnableDatapath: true,
 	})

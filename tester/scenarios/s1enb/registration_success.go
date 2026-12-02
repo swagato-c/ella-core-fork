@@ -58,6 +58,7 @@ func runS1ENBRegistrationSuccess(_ context.Context, env scenarios.Env, _ any) er
 	}
 
 	e, err := s1enb.Start(&s1enb.StartOpts{
+		Profile:          env.CoreProfile(),
 		ENBID:            uint32(enbID),
 		MCC:              scenarios.DefaultMCC,
 		MNC:              scenarios.DefaultMNC,

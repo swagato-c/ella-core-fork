@@ -1087,7 +1087,8 @@ func startTargetENB(env scenarios.Env) (*s1enb.ENB, error) {
 	}
 
 	return s1enb.Start(&s1enb.StartOpts{
-		ENBID: uint32(enbID) + 1, MCC: scenarios.DefaultMCC, MNC: scenarios.DefaultMNC, TAC: scenarios.DefaultTAC,
+		Profile: env.CoreProfile(),
+		ENBID:   uint32(enbID) + 1, MCC: scenarios.DefaultMCC, MNC: scenarios.DefaultMNC, TAC: scenarios.DefaultTAC,
 		Name: "Target-S1eNB", CoreS1MMEAddress: s1mme,
 		ENBAddress: g.N2Address, ENBN3Address: g.N3Secondary, EnableDatapath: true,
 	})

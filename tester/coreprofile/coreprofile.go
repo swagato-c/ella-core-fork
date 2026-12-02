@@ -144,6 +144,17 @@ func first[T any](order []T, supported func(T) bool) (T, bool) {
 	return zero, false
 }
 
+// OrEllaCore returns p, or Ella Core's profile when p is unnamed: upstream's
+// code was written against Ella Core, so a caller that names no profile keeps
+// upstream's behaviour.
+func (p Profile) OrEllaCore() Profile {
+	if p.Name == "" {
+		return EllaCore()
+	}
+
+	return p
+}
+
 // Named returns the built-in profile called name. Only profiles that need no
 // configuration are built in.
 func Named(name string) (Profile, error) {

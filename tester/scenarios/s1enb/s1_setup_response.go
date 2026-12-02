@@ -55,6 +55,7 @@ func runS1SetupHomeENB(_ context.Context, env scenarios.Env, _ any) error {
 	g := env.FirstGNB()
 
 	e, err := s1enb.Start(&s1enb.StartOpts{
+		Profile:          env.CoreProfile(),
 		ENBID:            homeENBID,
 		ENBIDKind:        s1enb.ENBIDHome,
 		MCC:              scenarios.DefaultMCC,

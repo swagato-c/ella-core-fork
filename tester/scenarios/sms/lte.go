@@ -53,6 +53,7 @@ func startLTEAt(env scenarios.Env, core string, index int) (*lte, error) {
 	g := env.FirstGNB()
 
 	e, err := s1enb.Start(&s1enb.StartOpts{
+		Profile:          env.CoreProfile(),
 		ENBID:            uint32(enbID) + uint32(index), // #nosec G115 -- index is a small core position
 		MCC:              scenarios.DefaultMCC,
 		MNC:              scenarios.DefaultMNC,

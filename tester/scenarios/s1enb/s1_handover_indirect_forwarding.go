@@ -56,7 +56,8 @@ func runS1HandoverIndirectForwarding(_ context.Context, env scenarios.Env, _ any
 	sourceSpec, targetSpec := env.GNBs[0], env.GNBs[1]
 
 	source, err := s1enb.Start(&s1enb.StartOpts{
-		ENBID: uint32(enbID), MCC: scenarios.DefaultMCC, MNC: scenarios.DefaultMNC, TAC: scenarios.DefaultTAC,
+		Profile: env.CoreProfile(),
+		ENBID:   uint32(enbID), MCC: scenarios.DefaultMCC, MNC: scenarios.DefaultMNC, TAC: scenarios.DefaultTAC,
 		Name: "Source-S1eNB", CoreS1MMEAddress: s1mme,
 		ENBAddress: sourceSpec.N2Address, ENBN3Address: sourceSpec.N3Address, EnableDatapath: true,
 	})
@@ -67,7 +68,8 @@ func runS1HandoverIndirectForwarding(_ context.Context, env scenarios.Env, _ any
 	defer func() { _ = source.Close() }()
 
 	target, err := s1enb.Start(&s1enb.StartOpts{
-		ENBID: uint32(enbID) + 1, MCC: scenarios.DefaultMCC, MNC: scenarios.DefaultMNC, TAC: scenarios.DefaultTAC,
+		Profile: env.CoreProfile(),
+		ENBID:   uint32(enbID) + 1, MCC: scenarios.DefaultMCC, MNC: scenarios.DefaultMNC, TAC: scenarios.DefaultTAC,
 		Name: "Target-S1eNB", CoreS1MMEAddress: s1mme,
 		ENBAddress: targetSpec.N2Address, ENBN3Address: targetSpec.N3Address, EnableDatapath: true,
 	})

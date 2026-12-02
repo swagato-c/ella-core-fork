@@ -104,6 +104,7 @@ func startENBOn(env scenarios.Env, n3Address string) (*s1enb.ENB, error) {
 	g := env.FirstGNB()
 
 	e, err := s1enb.Start(&s1enb.StartOpts{
+		Profile:          env.CoreProfile(),
 		ENBID:            uint32(enbID),
 		MCC:              scenarios.DefaultMCC,
 		MNC:              scenarios.DefaultMNC,

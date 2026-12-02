@@ -198,6 +198,7 @@ func startScaleENBs(env scenarios.Env) ([]*s1enb.ENB, error) {
 		}
 
 		e, err := s1enb.Start(&s1enb.StartOpts{
+			Profile:            env.CoreProfile(),
 			ENBID:              uint32(0x100 + i),
 			MCC:                scenarios.DefaultMCC,
 			MNC:                scenarios.DefaultMNC,

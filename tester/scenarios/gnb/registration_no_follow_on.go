@@ -59,21 +59,28 @@ func runRegistrationNoFollowOnRequest(_ context.Context, env scenarios.Env, _ an
 		return fmt.Errorf("registration without a PDU session failed: %v", err)
 	}
 
-	fr, err := gNodeB.WaitForMessage(gnb.Initiating, ngaplib.ProcUEContextRelease, releaseTimeout)
-	if err != nil {
-		return fmt.Errorf("the AMF did not release the UE context of a registration with no follow-on request: %w", err)
-	}
+	if env.CoreProfile().N2ReleaseAfterRegistration {
+		fr, err := gNodeB.WaitForMessage(gnb.Initiating, ngaplib.ProcUEContextRelease, releaseTimeout)
+		if err != nil {
+			return fmt.Errorf("the AMF did not release the UE context of a registration with no follow-on request: %w", err)
+		}
 
-	if err := validateUEContextReleaseCommand(fr, gnb.CauseNASNormalRelease); err != nil {
-		return fmt.Errorf("UEContextRelease validation failed: %v", err)
-	}
+		if err := validateUEContextReleaseCommand(fr, gnb.CauseNASNormalRelease); err != nil {
+			return fmt.Errorf("UEContextRelease validation failed: %v", err)
+		}
 
-	logger.Logger.Info("AMF released the UE context after a registration with no follow-on request",
-		zap.String("cause", gnb.CauseNASNormalRelease.String()),
-	)
+		logger.Logger.Info("AMF released the UE context after a registration with no follow-on request",
+			zap.String("cause", gnb.CauseNASNormalRelease.String()),
+		)
 
-	if err := newUE.WaitForRRCRelease(releaseTimeout); err != nil {
-		return fmt.Errorf("the UE was not released to CM-IDLE: %w", err)
+		if err := newUE.WaitForRRCRelease(releaseTimeout); err != nil {
+			return fmt.Errorf("the UE was not released to CM-IDLE: %w", err)
+		}
+	} else if err := gNodeB.ReleaseContext(newUE, ranUENGAPID, nil, gnb.CauseUserInactivity, releaseTimeout); err != nil {
+		// The AMF may keep the connection (TS 24.501 v19.8.0 §5.5.1.2.4 only
+		// forbids releasing it while a follow-on request is pending), so the
+		// gNB releases it, as on user inactivity.
+		return fmt.Errorf("gNB-initiated release after a registration with no follow-on request: %w", err)
 	}
 
 	if ids := newUE.ActivePDUSessionIDs(); len(ids) != 0 {

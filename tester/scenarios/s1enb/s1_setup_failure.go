@@ -37,6 +37,7 @@ func runS1ENBSetupFailureUnknownPLMN(_ context.Context, env scenarios.Env, _ any
 	g := env.FirstGNB()
 
 	e, err := s1enb.Start(&s1enb.StartOpts{
+		Profile:          env.CoreProfile(),
 		ENBID:            uint32(enbID),
 		MCC:              "002", // unknown PLMN to trigger the failure
 		MNC:              scenarios.DefaultMNC,

@@ -72,7 +72,8 @@ func startS1HandoverPair(env scenarios.Env, imsi string) (*s1HandoverPair, func(
 	g := env.FirstGNB()
 
 	source, err := s1enb.Start(&s1enb.StartOpts{
-		ENBID: uint32(enbID), MCC: scenarios.DefaultMCC, MNC: scenarios.DefaultMNC, TAC: scenarios.DefaultTAC,
+		Profile: env.CoreProfile(),
+		ENBID:   uint32(enbID), MCC: scenarios.DefaultMCC, MNC: scenarios.DefaultMNC, TAC: scenarios.DefaultTAC,
 		Name: "Source-S1eNB", CoreS1MMEAddress: s1mme, ENBAddress: g.N2Address, ENBN3Address: g.N3Address,
 	})
 	if err != nil {
@@ -80,7 +81,8 @@ func startS1HandoverPair(env scenarios.Env, imsi string) (*s1HandoverPair, func(
 	}
 
 	target, err := s1enb.Start(&s1enb.StartOpts{
-		ENBID: uint32(enbID) + 1, MCC: scenarios.DefaultMCC, MNC: scenarios.DefaultMNC, TAC: scenarios.DefaultTAC,
+		Profile: env.CoreProfile(),
+		ENBID:   uint32(enbID) + 1, MCC: scenarios.DefaultMCC, MNC: scenarios.DefaultMNC, TAC: scenarios.DefaultTAC,
 		Name: "Target-S1eNB", CoreS1MMEAddress: s1mme, ENBAddress: g.N2Address, ENBN3Address: g.N3Address,
 	})
 	if err != nil {
