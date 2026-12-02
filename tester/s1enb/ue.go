@@ -605,6 +605,7 @@ func (ue *UE) buildTrackingAreaUpdateRequestWithBearerStatus(updateType eps.EPSU
 	req := &eps.TrackingAreaUpdateRequest{
 		EPSUpdateType:          updateType,
 		ActiveFlag:             activeFlag,
+		NASKeySetIdentifier:    nas.KeySetIdentifier{Value: ue.eksi},
 		OldGUTI:                *guti,
 		EPSBearerContextStatus: status,
 	}

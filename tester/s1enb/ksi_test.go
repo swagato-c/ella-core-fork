@@ -32,6 +32,29 @@ func TestServiceRequestCarriesTheCurrentKSI(t *testing.T) {
 	}
 }
 
+func TestTrackingAreaUpdateRequestCarriesTheCurrentKSI(t *testing.T) {
+	ue := securedTestUE(t)
+
+	wire, err := ue.buildTrackingAreaUpdateRequest(eps.EPSUpdateTypeTA, false, testGUTI())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	plain, err := unprotected(eps.Unprotect(wire, nas.MakeCount(0, 7), nas.DirectionUplink, ue.sc))
+	if err != nil {
+		t.Fatalf("unprotect: %v", err)
+	}
+
+	req, err := eps.ParseTrackingAreaUpdateRequest(plain)
+	if err != nil {
+		t.Fatalf("parse tracking area update request: %v", err)
+	}
+
+	if req.NASKeySetIdentifier.Value != 3 || req.NASKeySetIdentifier.Mapped {
+		t.Fatalf("KSI = %+v, want native 3", req.NASKeySetIdentifier)
+	}
+}
+
 func TestDetachRequestIdentifiedByIMSICarriesTheCurrentKSI(t *testing.T) {
 	ue := securedTestUE(t)
 
