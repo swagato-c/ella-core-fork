@@ -155,14 +155,17 @@ func (p Profile) OrEllaCore() Profile {
 	return p
 }
 
-// Named returns the built-in profile called name. Only profiles that need no
-// configuration are built in.
+// Named returns the built-in profile called name: Ella Core's, or flexicore's
+// for its All-in-one default configuration.
 func Named(name string) (Profile, error) {
-	if name == EllaCore().Name {
+	switch name {
+	case EllaCore().Name:
 		return EllaCore(), nil
+	case flexicoreName:
+		return Flexicore(AllInOneNAS)
+	default:
+		return Profile{}, fmt.Errorf("no built-in core profile %q (have %q and %q)", name, EllaCore().Name, flexicoreName)
 	}
-
-	return Profile{}, fmt.Errorf("no built-in core profile %q (have %q)", name, EllaCore().Name)
 }
 
 // EllaCore is the profile of Ella Core at the fork's upstream pin: the values
