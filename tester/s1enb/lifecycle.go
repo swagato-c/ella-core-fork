@@ -220,7 +220,7 @@ func (e *ENB) PeriodicTrackingAreaUpdate(ue *UE, guti *eps.EPSMobileIdentity, ti
 
 	// mmeUEID is taken from the Accept so the Complete is delivered on the
 	// connection the MME re-keyed for this update.
-	mmeUEID, acceptPlain, err := e.awaitDownlinkNAS(ue, enbUEID, eps.MsgTrackingAreaUpdateAccept, timeout)
+	mmeUEID, acceptPlain, err := e.awaitTrackingAreaUpdateAccept(ue, enbUEID, timeout)
 	if err != nil {
 		return fmt.Errorf("await Tracking Area Update Accept: %w", err)
 	}
@@ -264,7 +264,7 @@ func (e *ENB) TrackingAreaUpdateWithBearerStatus(ue *UE, guti *eps.EPSMobileIden
 // a UE that presented its native GUTI old, and waits for the release back to
 // ECM-IDLE.
 func (e *ENB) trackingAreaUpdateReturningToIdle(ue *UE, enbUEID int64, old *eps.EPSMobileIdentity, timeout time.Duration) (*AttachResult, error) {
-	mmeUEID, acceptPlain, err := e.awaitDownlinkNAS(ue, enbUEID, eps.MsgTrackingAreaUpdateAccept, timeout)
+	mmeUEID, acceptPlain, err := e.awaitTrackingAreaUpdateAccept(ue, enbUEID, timeout)
 	if err != nil {
 		return nil, fmt.Errorf("s1enb: await Tracking Area Update Accept: %w", err)
 	}
@@ -320,7 +320,11 @@ func (e *ENB) acknowledgeTrackingAreaUpdateAccept(ue *UE, mmeUEID, enbUEID int64
 	return accept.GUTI, nil
 }
 
-func (e *ENB) awaitDownlinkNAS(ue *UE, enbUEID int64, want eps.MessageType, timeout time.Duration) (int64, []byte, error) {
+// awaitTrackingAreaUpdateAccept waits for the UE's TAU Accept, dispatching any
+// other downlink NAS that arrives first.
+func (e *ENB) awaitTrackingAreaUpdateAccept(ue *UE, enbUEID int64, timeout time.Duration) (int64, []byte, error) {
+	const want = eps.MsgTrackingAreaUpdateAccept
+
 	deadline := time.Now().Add(timeout)
 
 	for {

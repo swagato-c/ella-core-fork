@@ -216,7 +216,7 @@ func (e *ENB) idleTrackingAreaUpdateReturningToIdle(ue *UE, enbUEID int64, timeo
 }
 
 func (e *ENB) acceptIdleTrackingAreaUpdate(ue *UE, enbUEID int64, timeout time.Duration) (int64, *eps.TrackingAreaUpdateAccept, error) {
-	mmeUEID, acceptPlain, err := e.awaitDownlinkNAS(ue, enbUEID, eps.MsgTrackingAreaUpdateAccept, timeout)
+	mmeUEID, acceptPlain, err := e.awaitTrackingAreaUpdateAccept(ue, enbUEID, timeout)
 	if err != nil {
 		return 0, nil, fmt.Errorf("s1enb: await Tracking Area Update Accept: %w", err)
 	}

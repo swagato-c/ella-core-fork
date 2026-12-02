@@ -143,6 +143,7 @@ func (a *Adapter) Apply(ctx context.Context, f provisioning.Fixture) (provisioni
 		}
 
 		name := p.Name
+
 		undo = append(undo, func(ctx context.Context) error {
 			return wrap("delete profile "+name, a.c.DeleteProfile(ctx, &client.DeleteProfileOptions{Name: name}))
 		})
@@ -154,6 +155,7 @@ func (a *Adapter) Apply(ctx context.Context, f provisioning.Fixture) (provisioni
 		}
 
 		name := s.Name
+
 		undo = append(undo, func(ctx context.Context) error {
 			return wrap("delete slice "+name, a.c.DeleteSlice(ctx, &client.DeleteSliceOptions{Name: name}))
 		})
@@ -167,6 +169,7 @@ func (a *Adapter) Apply(ctx context.Context, f provisioning.Fixture) (provisioni
 		}
 
 		name := dn.Name
+
 		undo = append(undo, func(ctx context.Context) error {
 			return wrap("delete data network "+name, a.c.DeleteDataNetwork(ctx, &client.DeleteDataNetworkOptions{Name: name}))
 		})
@@ -187,6 +190,7 @@ func (a *Adapter) Apply(ctx context.Context, f provisioning.Fixture) (provisioni
 		}
 
 		name := p.Name
+
 		undo = append(undo, func(ctx context.Context) error {
 			return wrap("delete policy "+name, a.c.DeletePolicy(ctx, &client.DeletePolicyOptions{Name: name}))
 		})
@@ -200,6 +204,7 @@ func (a *Adapter) Apply(ctx context.Context, f provisioning.Fixture) (provisioni
 		}
 
 		imsi := s.IMSI
+
 		undo = append(undo, func(ctx context.Context) error {
 			return wrap("delete subscriber "+imsi, a.c.DeleteSubscriber(ctx, &client.DeleteSubscriberOptions{ID: imsi}))
 		})
@@ -226,6 +231,7 @@ func (a *Adapter) Apply(ctx context.Context, f provisioning.Fixture) (provisioni
 		}
 
 		dn, imsi := r.DataNetwork, r.IMSI
+
 		undo = append(undo, func(ctx context.Context) error { return a.DeleteFramedRoute(ctx, dn, imsi) })
 	}
 

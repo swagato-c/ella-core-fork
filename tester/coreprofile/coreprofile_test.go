@@ -28,10 +28,10 @@ func TestAnExpectedValueMatchesOnlyItself(t *testing.T) {
 }
 
 func TestAnyMatchesEveryValue(t *testing.T) {
-	var any coreprofile.Expected[time.Duration]
+	var unset coreprofile.Expected[time.Duration]
 
 	for _, d := range []time.Duration{0, time.Second, 54 * time.Minute} {
-		if !any.Matches(d) {
+		if !unset.Matches(d) {
 			t.Errorf("the zero Expected does not match %s", d)
 		}
 	}

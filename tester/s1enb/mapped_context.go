@@ -104,7 +104,7 @@ func (e *ENB) TrackingAreaUpdateAfterHandover(ue *UE, mmeUEID, enbUEID int64, gu
 		return nil, fmt.Errorf("s1enb: send Tracking Area Update Request: %w", err)
 	}
 
-	_, plain, err = e.awaitDownlinkNAS(ue, enbUEID, eps.MsgTrackingAreaUpdateAccept, timeout)
+	_, plain, err = e.awaitTrackingAreaUpdateAccept(ue, enbUEID, timeout)
 	if err != nil {
 		return nil, fmt.Errorf("s1enb: await Tracking Area Update Accept: %w", err)
 	}
