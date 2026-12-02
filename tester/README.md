@@ -69,6 +69,8 @@ once it is opened.
 | 13 | Network-chosen values read from the Core Profile | Check the core's network-chosen values against its Core Profile | carried; offer pending |
 | 14 | GUTI reallocation after Service Request or TAU, and N2 release after registration, are profile flags | Make GUTI reallocation and the post-registration release profile flags | carried; offer pending |
 | 15 | flexicore's Core Profile | Add flexicore's Core Profile | carried; offer pending |
+| 16 | A handover target gNB completes the release of a context its UE never reached (found once 9 let `gnb/n2_handover_cancel` reach the cancel against Open5GS) | Complete the release of a handover target context the UE never reached | carried; offer pending |
+| 17 | golangci-lint clean (no behaviour change) | Make the tester pass golangci-lint | carried; offer pending |
 
 Changes 12 to 15 are flexicore-specific in their profile; the profile
 mechanism itself is what would be offered.
