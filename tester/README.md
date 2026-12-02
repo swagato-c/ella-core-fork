@@ -49,7 +49,66 @@ The fork's commits sit on top of the upstream pin, bottom first:
    interface.
 4. **This README, `tester/Dockerfile` and `tester/rebase-onto-upstream.sh`.**
 
-Fixes go upstream as pull requests too, but the fork never waits for them.
+### Carried changes
+
+flexicore ticket #135 adds the changes below. Each is its own commit, and
+each goes upstream as a pull request, but the fork never waits for one.
+None has been offered yet; the "Upstream" column records each change's PR
+once it is opened.
+
+| # | Change | Commit subject | Upstream |
+| --- | --- | --- | --- |
+| 5 | NG Setup advertises the configured SD (`gnb.Start` dropped it) | Advertise the configured SD in the gNB's NG Setup Request | carried; offer pending |
+| 6 | 4G Service Request carries the current eKSI, not 0 | Send the current eKSI in the 4G Service Request | carried; offer pending |
+| 7 | 4G Detach Request identified by IMSI carries the current eKSI | Send the current eKSI in a 4G Detach Request identified by IMSI | carried; offer pending |
+| 8 | 4G TAU Request carries the current eKSI | Send the current eKSI in the 4G Tracking Area Update Request | carried; offer pending |
+| 9 | Uplink RAN Status Transfer carries a well-formed PER container (it carried random octets, which Ella's codec relays undecoded) | Send a well-formed RAN Status Transfer container in N2 handover | carried; offer pending |
+| 10 | The 4G UE advertises only EEA0-2 and EIA1-2 (no ZUC in `nas`) | Stop the 4G UE advertising 128-EEA3 and 128-EIA3 | carried; offer pending |
+| 11 | Second-slice scenarios request every slice they use (`UEOpts.RequestedNSSAI`) | Request every slice a second-slice scenario uses | carried; offer pending |
+| 12 | Core Profiles (`tester/coreprofile`), Ella Core's the default; `--core-profile` | Add Core Profiles, with Ella Core's as the default | carried; offer pending |
+| 13 | Network-chosen values read from the Core Profile | Check the core's network-chosen values against its Core Profile | carried; offer pending |
+| 14 | GUTI reallocation after Service Request or TAU, and N2 release after registration, are profile flags | Make GUTI reallocation and the post-registration release profile flags | carried; offer pending |
+| 15 | flexicore's Core Profile | Add flexicore's Core Profile | carried; offer pending |
+
+Changes 12 to 15 are flexicore-specific in their profile; the profile
+mechanism itself is what would be offered.
+
+### Core Profiles
+
+A Core Profile (`tester/coreprofile`) holds what the scenarios expect
+wherever the specs leave the choice to the network. Values are `Expected`:
+`Exactly(v)`, or the zero value, which accepts what the core sends. Flags
+say whether the core performs a spec-optional procedure.
+
+| Entry | Ella Core | flexicore |
+| --- | --- | --- |
+| 5G NAS algorithm orders | NIA2 / NEA2 only | `[platform.security.nas]` of the configuration |
+| IMEISV request in every Security Mode Command | yes | no |
+| T3512 | 3600 s | any |
+| Session-AMBR unit (bit rates are always compared) | 1 Mbps | any |
+| AMF Name / MME Name | `amf` / `ella` | any |
+| 5GMM cause, unknown SUPI / unknown home network key | #3 / #9 | any |
+| EMM cause, unknown IMSI | #3 | any |
+| Release cause after a TAU Reject | NAS unspecified | any |
+| GUTI reallocation after a 4G Service Request / TAU | yes / yes | no / no |
+| N2 release right after a registration with no follow-on request | yes | no |
+
+`scenarios.Env.Profile` selects the profile; an Env or `s1enb.StartOpts`
+that names none gets Ella Core's, so upstream's callers are unchanged.
+`core-tester run --core-profile ella-core|flexicore` picks a built-in one;
+`flexicore` there uses the All-in-one defaults (`coreprofile.AllInOneNAS`),
+and flexicore's harness builds it from the configuration it actually runs.
+
+Not covered: the SMS helper (`scenarios/sms/nr.go`) still waits for the
+post-registration N2 release, and idle EPS-to-5GS interworking
+(`scenarios/interworking/idle.go`) still assumes NEA2/NIA2 for the mapped
+context. Both families need Ella-only parts (SMSC, N26) today.
+
+### Known issue, recorded not fixed
+
+Per-UE workers are not reaped after a re-registration: one storm of 30k
+re-registrations left 60k goroutines (flexicore #129). The fix lands with
+the Load work in flexicore's roadmap stage 13.
 
 ## Rebasing onto upstream
 
