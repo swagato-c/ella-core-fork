@@ -103,7 +103,11 @@ func runServiceRequestPDUSessionStatus(ctx context.Context, env scenarios.Env, _
 		DNN:              dnn1,
 		Sst:              scenarios.DefaultSST,
 		Sd:               scenarios.DefaultSD,
-		IMEISV:           scenarios.DefaultIMEISV,
+		RequestedNSSAI: []models.Snssai{
+			{Sst: scenarios.DefaultSST, Sd: scenarios.DefaultSD},
+			{Sst: slice2SST, Sd: slice2SD},
+		},
+		IMEISV: scenarios.DefaultIMEISV,
 		UeSecurityCapability: testutil.GetUESecurityCapability(&testutil.UeSecurityCapability{
 			Integrity: testutil.IntegrityAlgorithms{Nia2: true},
 			Ciphering: testutil.CipheringAlgorithms{Nea0: true, Nea2: true},

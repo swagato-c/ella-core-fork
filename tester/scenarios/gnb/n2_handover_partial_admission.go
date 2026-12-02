@@ -14,6 +14,7 @@ import (
 	ngaplib "github.com/ellanetworks/core/ngap"
 	"github.com/ellanetworks/core/tester/gnb"
 	"github.com/ellanetworks/core/tester/scenarios"
+	"github.com/ellanetworks/core/tester/ue"
 	"github.com/spf13/pflag"
 )
 
@@ -72,7 +73,12 @@ func fixtureN2HandoverPartialAdmission(env scenarios.Env) scenarios.FixtureSpec 
 }
 
 func runN2HandoverPartialAdmission(_ context.Context, env scenarios.Env, _ any) error {
-	sourceGNB, err := startGNB(env)
+	partialSlice := models.Snssai{Sst: int32(partialAdmissionSST), Sd: partialAdmissionSD}
+
+	sourceGNB, err := startGNBWithSlices(env, []gnb.SliceOpt{
+		{Sst: scenarios.DefaultSST, Sd: scenarios.DefaultSD},
+		{Sst: partialSlice.Sst, Sd: partialSlice.Sd},
+	})
 	if err != nil {
 		return err
 	}
@@ -88,7 +94,10 @@ func runN2HandoverPartialAdmission(_ context.Context, env scenarios.Env, _ any) 
 
 	ranUENGAPID := int64(scenarios.DefaultRANUENGAPID)
 
-	newUE, err := newDefaultUE(sourceGNB, partialAdmissionIMSI[5:], scenarios.DefaultKey, scenarios.DefaultOPC, scenarios.DefaultSequenceNumber, env.PDUSessionType())
+	ueOpts := defaultUEOpts(sourceGNB, partialAdmissionIMSI[5:], scenarios.DefaultKey, scenarios.DefaultOPC, scenarios.DefaultSequenceNumber, env.PDUSessionType())
+	ueOpts.RequestedNSSAI = []models.Snssai{{Sst: scenarios.DefaultSST, Sd: scenarios.DefaultSD}, partialSlice}
+
+	newUE, err := ue.NewUE(ueOpts)
 	if err != nil {
 		return fmt.Errorf("create UE: %w", err)
 	}
@@ -102,7 +111,7 @@ func runN2HandoverPartialAdmission(_ context.Context, env scenarios.Env, _ any) 
 	amfUENGAPID := sourceGNB.GetAMFUENGAPID(ranUENGAPID)
 
 	if _, err := sourceGNB.EstablishPDUSession(newUE, ranUENGAPID, partialDroppedSession, partialAdmissionDNN,
-		models.Snssai{Sst: int32(partialAdmissionSST), Sd: partialAdmissionSD}, registrationTimeout); err != nil {
+		partialSlice, registrationTimeout); err != nil {
 		return fmt.Errorf("establish the second PDU session: %w", err)
 	}
 

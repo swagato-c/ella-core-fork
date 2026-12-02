@@ -100,6 +100,7 @@ type UE struct {
 	PDUSessionType         fgs.PDUSessionType
 	NoAutoPDUSession       bool
 	Snssai                 models.Snssai
+	requestedNSSAI         fgs.NSSAI
 	amfInfo                Amf
 	IMEISV                 string
 	replayRegistration     []byte
@@ -227,6 +228,11 @@ type UEOpts struct {
 	S1UENetworkCapability *eps.UENetworkCapability
 	RequestSMS            bool
 	NoS1Mode              bool
+	// RequestedNSSAI lists the S-NSSAIs the UE requests in every Registration
+	// Request. Empty sends none, and the AMF allows the subscribed default
+	// S-NSSAIs (TS 23.501 v19.9.0 §5.15.5.2.1). A UE that will establish a
+	// session on a slice must request it (TS 24.501 v19.8.0 §6.4.1.2).
+	RequestedNSSAI []models.Snssai
 }
 
 // DefaultS1UENetworkCapability is what the UE advertises for S1 mode: the EPS
@@ -278,6 +284,15 @@ func NewUE(opts *UEOpts) (*UE, error) {
 
 	ue.Snssai.Sd = opts.Sd
 	ue.Snssai.Sst = opts.Sst
+
+	for _, s := range opts.RequestedNSSAI {
+		snssai, err := nasSNSSAI(s)
+		if err != nil {
+			return nil, fmt.Errorf("requested NSSAI: %w", err)
+		}
+
+		ue.requestedNSSAI = append(ue.requestedNSSAI, snssai)
+	}
 
 	ue.DNN = opts.DNN
 
@@ -885,7 +900,7 @@ func (ue *UE) sendRegistrationRequest(ranUENGAPID int64, regType uint8, uplinkDa
 	nasPDU, complete, err := buildRegistrationRequest(&RegistrationRequestOpts{
 		RegistrationType:      regType,
 		FollowOnRequest:       ue.followOnRequestPending(uplinkDataStatus),
-		RequestedNSSAI:        nil,
+		RequestedNSSAI:        ue.requestedNSSAI,
 		UplinkDataStatus:      uplinkDataStatus,
 		PDUSessionStatus:      pduSessionStatus,
 		IncludeCapability:     regType != uint8(fgs.RegistrationTypePeriodicUpdating),

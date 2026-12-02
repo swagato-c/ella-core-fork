@@ -49,6 +49,12 @@ func handoverProbe(ctx context.Context, env scenarios.Env, iface string) error {
 }
 
 func startGNB(env scenarios.Env) (*gnb.GnodeB, error) {
+	return startGNBWithSlices(env, nil)
+}
+
+// startGNBWithSlices starts the default gNB advertising slices in its NG
+// Setup; nil advertises only the default slice.
+func startGNBWithSlices(env scenarios.Env, slices []gnb.SliceOpt) (*gnb.GnodeB, error) {
 	g := env.FirstGNB()
 
 	gNodeB, err := gnb.Start(&gnb.StartOpts{
@@ -63,6 +69,7 @@ func startGNB(env scenarios.Env) (*gnb.GnodeB, error) {
 		CoreN2Addresses: env.CoreN2Addresses,
 		GnbN2Address:    g.N2Address,
 		GnbN3Address:    g.N3Address,
+		Slices:          slices,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("start gNB: %w", err)
