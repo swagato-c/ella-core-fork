@@ -583,7 +583,7 @@ func (ue *UE) buildDetachRequestWith(switchOff bool) ([]byte, error) {
 // and the 2-octet short MAC over the first two octets at the current uplink NAS
 // COUNT. It advances the uplink COUNT, mirroring the MME.
 func (ue *UE) buildServiceRequest() ([]byte, error) {
-	sr, err := eps.NewServiceRequest(0, nas.MakeCount(0, ue.ulCount), ue.sc)
+	sr, err := eps.NewServiceRequest(ue.eksi, nas.MakeCount(0, ue.ulCount), ue.sc)
 	if err != nil {
 		return nil, fmt.Errorf("build Service Request: %w", err)
 	}
