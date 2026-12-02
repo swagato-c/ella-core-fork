@@ -229,7 +229,10 @@ type UEOpts struct {
 	NoS1Mode              bool
 }
 
-var DefaultS1UENetworkCapability = eps.UENetworkCapability{EEA: 0xf0, EIA: 0x70}
+// DefaultS1UENetworkCapability is what the UE advertises for S1 mode: the EPS
+// algorithms the tester's 4G UE (s1enb) runs after a move to EPS, which has no
+// ZUC, so EEA0-2 and EIA1-2 without 128-EEA3 and 128-EIA3.
+var DefaultS1UENetworkCapability = eps.UENetworkCapability{EEA: 0xe0, EIA: 0x60}
 
 func NewUE(opts *UEOpts) (*UE, error) {
 	ue := UE{}

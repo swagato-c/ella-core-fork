@@ -73,7 +73,7 @@ func (ue *UE) MappedNASKeys() (knasEnc, knasInt [16]byte) {
 func (ue *UE) MappedKASME() []byte { return ue.kasme }
 
 func NewUnboundUE() *UE {
-	return &UE{netCapEEA: 0xf0, netCapEIA: 0x70, pti: 1}
+	return &UE{netCapEEA: supportedEEA, netCapEIA: supportedEIA, pti: 1}
 }
 
 func (e *ENB) TrackingAreaUpdateAfterHandover(ue *UE, mmeUEID, enbUEID int64, guti eps.GUTI, timeout time.Duration) (*eps.EPSMobileIdentity, error) {

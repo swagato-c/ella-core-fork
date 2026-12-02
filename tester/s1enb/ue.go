@@ -34,6 +34,15 @@ const (
 // MME requests it.
 const defaultIMEISV eps.IMEISV = "3536083123456780"
 
+// The EPS algorithms the UE advertises: those the nas package can run. It has
+// no ZUC, so 128-EEA3 and 128-EIA3 stay out (UE network capability octets 3
+// and 4, most significant bit first: EEA0, 128-EEA1, 128-EEA2 and 128-EIA1,
+// 128-EIA2).
+const (
+	supportedEEA nas.AlgorithmSet = 0xe0
+	supportedEIA nas.AlgorithmSet = 0x60
+)
+
 type UE struct {
 	IMSI                      string
 	K                         [16]byte
@@ -83,7 +92,7 @@ type UE struct {
 func (e *ENB) NewUE(imsi string, k, opc [16]byte) *UE {
 	ue := &UE{
 		IMSI: imsi, K: k, OPc: opc, plmn: append([]byte(nil), e.plmn[:]...),
-		netCapEEA: 0xf0, netCapEIA: 0x70, pdnType: eps.PDNTypeIPv4, pti: 1,
+		netCapEEA: supportedEEA, netCapEIA: supportedEIA, pdnType: eps.PDNTypeIPv4, pti: 1,
 		netCapUEA: 0xc0, netCapUIA: 0x40,
 		msNetCap:   &eps.MSNetworkCapability{GEAExtended: 0x18, Rest: []byte{0x65, 0xb1, 0x3e}},
 		attachType: eps.AttachTypeEPS, requestType: eps.RequestTypeInitialRequest,
